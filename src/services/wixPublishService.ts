@@ -1,5 +1,6 @@
 import type { Venue } from "@/lib/venueStore";
 import type { TulipEvent } from "@/lib/eventStore";
+import { apiFetch } from "@/services/apiFetch";
 
 export interface WixConvertPayload {
   event: Pick<TulipEvent, "id" | "name" | "eventType" | "dateStart" | "notes" | "wixEventId" | "wixPublishedEventId">;
@@ -7,7 +8,7 @@ export interface WixConvertPayload {
 }
 
 export async function publishToWix(payload: WixConvertPayload): Promise<{ wixEventId: string }> {
-  const res = await fetch("/api/wix-convert", {
+  const res = await apiFetch("/api/wix-convert", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

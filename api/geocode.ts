@@ -1,3 +1,5 @@
+import { requireTeamMember } from "./_auth";
+
 // Geocode a US street address to { lat, lng }. Used to auto-create publishable
 // venues from Wix bookings (which carry only a text address) and to fill the
 // lat/lng fields in the venue form. No API key required: the US Census geocoder
@@ -85,6 +87,9 @@ async function geocodeNominatim(address: string): Promise<GeoResult | null> {
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  const denied = await requireTeamMember(request);
+  if (denied) return denied;
+
   const address = new URL(request.url).searchParams.get("address")?.trim();
   if (!address) {
     return Response.json({ error: "Missing address parameter" }, { status: 400 });

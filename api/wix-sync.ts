@@ -1,3 +1,5 @@
+import { requireTeamMember } from "./_auth";
+
 // Force the Edge runtime, which uses the Web-standard Request→Response
 // signature this file is written against. Without this, Vercel was invoking
 // it via the legacy Node (req, res) convention instead — the handler still
@@ -130,6 +132,9 @@ function streetOf(addr: string | undefined): string {
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  const denied = await requireTeamMember(request);
+  if (denied) return denied;
+
   if (!WIX_API_KEY || !WIX_SITE_ID) {
     return Response.json({ error: "Wix credentials not configured" }, { status: 500 });
   }

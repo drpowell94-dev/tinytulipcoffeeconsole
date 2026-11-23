@@ -1,8 +1,6 @@
-// Force the Edge runtime — see api/wix-sync.ts for why this matters. This is
-// also what caused the isSameOrigin check added recently to throw
-// (`request.headers.get is not a function`): under the legacy Node calling
-// convention this file was actually running under, `request` isn't a
-// Web-standard Request at all.
+import { requireTeamMember } from "./_auth";
+
+// Force the Edge runtime — see api/wix-sync.ts for why this matters.
 export const config = { runtime: "edge" };
 
 const WIX_API_KEY = process.env.WIX_API_KEY ?? "";
@@ -132,27 +130,15 @@ async function resolveCategoryId(label: string): Promise<string | undefined> {
   }
 }
 
-// Reject requests that didn't originate from this app. This isn't real auth —
-// the app has none yet — but it stops automated scanners/scripts from hitting
-// this write endpoint directly and spamming events onto the live Wix site.
-function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin") || request.headers.get("referer") || "";
-  if (!origin) return false;
-  try {
-    return new URL(origin).host === new URL(request.url).host;
-  } catch {
-    return false;
-  }
-}
 
 export default async function handler(request: Request): Promise<Response> {
+  const denied = await requireTeamMember(request);
+  if (denied) return denied;
+
   if (request.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
   }
 
-  if (!isSameOrigin(request)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
 
   if (!WIX_API_KEY || !WIX_SITE_ID) {
     return Response.json({ error: "Wix credentials not configured on server" }, { status: 500 });

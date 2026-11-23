@@ -1,3 +1,4 @@
+import { apiFetch } from "@/services/apiFetch";
 const GEOCODE_TIMEOUT_MS = 10000;
 
 /**
@@ -11,7 +12,7 @@ export async function geocodeAddress(address: string): Promise<{ lat: number; ln
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEOCODE_TIMEOUT_MS);
   try {
-    const res = await fetch(`/api/geocode?address=${encodeURIComponent(address)}`, {
+    const res = await apiFetch(`/api/geocode?address=${encodeURIComponent(address)}`, {
       signal: controller.signal,
     });
     if (!res.ok) return null;

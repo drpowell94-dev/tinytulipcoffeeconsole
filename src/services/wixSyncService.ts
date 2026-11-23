@@ -2,6 +2,7 @@ import { importEvents, type EventType, type TulipEvent } from "@/lib/eventStore"
 import { loadVenues, resolveVenue, streetKey, buildVenueFromAddress, upsertVenues, type Venue } from "@/lib/venueStore";
 import { geocodeAddress } from "@/services/geocodeService";
 import { recordSyncStatus } from "@/lib/syncStatus";
+import { apiFetch } from "@/services/apiFetch";
 
 // The serverless route caps its total Wix work at 9s (HANDLER_DEADLINE_MS in
 // api/wix-sync.ts) so it can always respond with a real error. Wait well past
@@ -78,7 +79,7 @@ export async function syncBookingsFromWix(): Promise<WixSyncResult> {
     const timer = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
     let res: Response;
     try {
-      res = await fetch("/api/wix-sync", { signal: controller.signal });
+      res = await apiFetch("/api/wix-sync", { signal: controller.signal });
     } finally {
       clearTimeout(timer);
     }

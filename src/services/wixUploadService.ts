@@ -1,3 +1,4 @@
+import { apiFetch } from "@/services/apiFetch";
 export interface UploadedLogo {
   logoMediaId: string;
   logoUrl: string;
@@ -14,7 +15,7 @@ export async function uploadLogoToWix(file: File): Promise<UploadedLogo> {
   const body = new FormData();
   body.append("file", file);
 
-  const res = await fetch("/api/wix-upload", { method: "POST", body });
+  const res = await apiFetch("/api/wix-upload", { method: "POST", body });
   const data = (await res.json()) as Partial<UploadedLogo> & { error?: string };
 
   if (!res.ok) {

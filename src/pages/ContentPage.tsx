@@ -161,42 +161,6 @@ function BlogGenerator() {
     if (!title.trim()) setTitle(draft.title);
     setBody(draft.body);
 
-    // Generate content variants from backend (optional)
-    setGenerating(true);
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/content-generator`,
-        {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${import.meta.env.VITE_WIX_WEBHOOK_SECRET || "demo"}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            blogPostId: editingId || "temp",
-            blogContent: draft.body,
-            template: template,
-          }),
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.generatedContent) {
-          setGeneratedContent(data.generatedContent);
-          setShowGenerated(true);
-          toast.success("Content variants generated!");
-        }
-      } else {
-        console.warn("Content generation failed:", response.status);
-      }
-    } catch (err) {
-      console.error("Content generation error:", err);
-      toast.error("Failed to generate content variants. Try again later.");
-    } finally {
-      setGenerating(false);
-    }
-
     toast.success("Draft written — give it your voice and publish");
   };
 
