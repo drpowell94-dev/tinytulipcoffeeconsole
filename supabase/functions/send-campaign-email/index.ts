@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.0";
+import { POSTAL_ADDRESS, normalizeEmail, unsubscribeUrl } from "../_shared/unsubscribe.ts";
 // Simple rate limiting
 const requestCounts = new Map<string, { count: number; resetTime: number }>();
 
@@ -66,6 +67,13 @@ async function sendEmailViaResend(
   subject: string,
   body: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  // every campaign email carries an unsubscribe link and the business's postal address
+  const unsubscribe = await unsubscribeUrl(recipientEmail);
+  const footerText = `\n\n--\n${POSTAL_ADDRESS()}\nDon't want these emails? Unsubscribe: ${unsubscribe}`;
+  const footerHtml =
+    `<hr style="border:none;border-top:1px solid #e5ddd3;margin:24px 0 12px">` +
+    `<p style="font-size:12px;color:#8b7355">${POSTAL_ADDRESS()}<br>` +
+    `Don’t want these emails? <a href="${unsubscribe}" style="color:#8b7355">Unsubscribe</a>.</p>`;
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
 
   if (!resendApiKey) {
@@ -90,7 +98,12 @@ async function sendEmailViaResend(
         from: "noreply@tinytulipcoffee.com",
         to: recipientEmail,
         subject,
-        html: `<p>${body.replace(/\n/g, "<br>")}</p>`,
+        html: `<p>${body.replace(/\n/g, "<br>")}</p>${footerHtml}`,
+        text: body + footerText,
+        headers: {
+          "List-Unsubscribe": `<${unsubscribe}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
       }),
     });
 
@@ -235,6 +248,19 @@ export const handler = async (req: Request): Promise<Response> => {
     const subject = interpolateTemplate(campaign.subject, fullVariables);
     const body = interpolateTemplate(campaign.body, fullVariables);
 
+    // Skip anyone who unsubscribed
+    const { data: unsubscribed } = await supabase
+      .from("email_unsubscribes")
+      .select("email")
+      .eq("email", normalizeEmail(recipientEmail))
+      .maybeSingle();
+    if (unsubscribed) {
+      return new Response(
+        JSON.stringify({ success: false, skipped: "unsubscribed" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Send email
     const sendResult = await sendEmailViaResend(recipientEmail, subject, body);
 
@@ -274,3 +300,5 @@ export const handler = async (req: Request): Promise<Response> => {
     });
   }
 };
+
+Deno.serve(handler);
