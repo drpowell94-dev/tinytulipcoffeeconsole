@@ -5,10 +5,11 @@
 
 const FUNCTIONS_URL = () => `${Deno.env.get("SUPABASE_URL")}/functions/v1`;
 
-// The postal address every campaign email must carry. Set BUSINESS_POSTAL_ADDRESS to the
-// full street address or PO box; the default is only the city and ZIP.
+// The postal address every campaign email must carry (CAN-SPAM). BUSINESS_POSTAL_ADDRESS
+// overrides it if the business moves.
 export const POSTAL_ADDRESS = () =>
-  Deno.env.get("BUSINESS_POSTAL_ADDRESS") || "Tiny Tulip Coffee · Charlotte, NC 28203";
+  Deno.env.get("BUSINESS_POSTAL_ADDRESS") ||
+  "Tiny Tulip Coffee · 101 W Morehead St, Charlotte, NC 28202, United States";
 
 function secret(): string {
   const s = Deno.env.get("UNSUBSCRIBE_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
